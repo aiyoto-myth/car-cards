@@ -382,7 +382,7 @@ var FREE_CARS = 12;              // free tier prints up to this many car cards
 /* 11-25 (attack fix #6, user approved): gift codes are checked by app-bizz-api; their fingerprints are no longer in this
    page, so they can't be cracked offline. giftAsk(h) asks the server once; GIFT keeps the old call sites working. */
 var GIFT_OK = {};
-function giftAsk(h){ return fetch('https://app-bizz-api.whop.site/api/verify', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({app:APP_KEY, gift:h})}).then(function(r){ return r.json(); }).then(function(j){ GIFT_OK[h] = !!(j && j.ok && j.valid); return GIFT_OK[h]; }, function(){ return false; }); }
+function giftAsk(h){ return fetch('https://app-bizz-api.whop.site/api/verify', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({app:APP_KEY, gift:h})}).then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function(j){ if(!j || !j.ok) throw new Error('bad reply'); GIFT_OK[h] = !!j.valid; return GIFT_OK[h]; }); }   // rejects when the check itself failed: that is not a wrong code (11-30)
 var GIFT_SHA256 = { indexOf: function(h){ return GIFT_OK[h] ? 0 : -1; }, some: function(){ return true; }, length: 1 };
 var GC_CODE = 'carcards';        // GoatCounter site
 
@@ -411,7 +411,7 @@ function trackOnce(name){
 }
 
 /* ---------- state ---------- */
-var KEY = 'ccp.state';
+var KEY = 'ccp.state', PROKEY = 'ccp.pro';
 function blank(){ return {v:1, rr:'', staging:'Staging', cars:[], places:[], bills:[], set:{paper:'letter', size:'m', style:'pocket'}, seq:1}; }
 var S = blank();
 function uid(p){ S.seq = (S.seq||1) + 1; return p + S.seq.toString(36); }
@@ -594,11 +594,11 @@ function renderCars(){
       var ph = c.photo ? '<img alt="" src="' + c.photo + '">' : (isPro() ? '<span>+ Photo</span>' : '<span>+ Photo</span><span class="lock">Pro</span>');
       return '<tr data-i="' + i + '">'
         + '<td class="phc"><div class="ph" data-photo="' + i + '" role="button" tabindex="0" aria-label="Add a photo of this car">' + ph + '</div></td>'
-        + '<td class="mk"><span class="ml">Road</span><input type="text" data-f="mark" value="' + esc(c.mark) + '" placeholder="ATSF" aria-label="Reporting marks" maxlength="8"></td>'
-        + '<td><span class="ml">Number</span><input type="text" data-f="num" value="' + esc(c.num) + '" placeholder="12345" aria-label="Car number" maxlength="10"></td>'
-        + '<td><span class="ml">Type</span><input type="text" data-f="type" value="' + esc(c.type) + '" placeholder="XM" aria-label="Type code" list="typeList" maxlength="6"></td>'
-        + '<td class="wide"><span class="ml">Description</span><input type="text" data-f="desc" value="' + esc(c.desc) + '" placeholder="40\' boxcar, red" aria-label="Description" maxlength="40"></td>'
-        + '<td class="wide"><span class="ml">Return empty to</span><input type="text" data-f="home" value="' + esc(c.home) + '" placeholder="default: ' + esc(S.staging || 'Staging') + '" aria-label="Return empty to" maxlength="30"></td>'
+        + '<td class="mk"><span class="ml">Road</span><input type="text" id="' + esc(c.id) + '-mark" data-f="mark" value="' + esc(c.mark) + '" placeholder="ATSF" aria-label="Reporting marks" maxlength="8"></td>'
+        + '<td><span class="ml">Number</span><input type="text" id="' + esc(c.id) + '-num" data-f="num" value="' + esc(c.num) + '" placeholder="12345" aria-label="Car number" maxlength="10"></td>'
+        + '<td><span class="ml">Type</span><input type="text" id="' + esc(c.id) + '-type" data-f="type" value="' + esc(c.type) + '" placeholder="XM" aria-label="Type code" list="typeList" maxlength="6"></td>'
+        + '<td class="wide"><span class="ml">Description</span><input type="text" id="' + esc(c.id) + '-desc" data-f="desc" value="' + esc(c.desc) + '" placeholder="40\' boxcar, red" aria-label="Description" maxlength="40"></td>'
+        + '<td class="wide"><span class="ml">Return empty to</span><input type="text" id="' + esc(c.id) + '-home" data-f="home" value="' + esc(c.home) + '" placeholder="default: ' + esc(S.staging || 'Staging') + '" aria-label="Return empty to" maxlength="30"></td>'
         + '<td class="del"><button class="x" data-delcar="' + i + '" aria-label="Remove this car">×</button></td></tr>';
     }).join('');
     el.innerHTML = '<table class="ros"><thead><tr><th>Photo</th><th>Road</th><th>Number</th><th>Type</th><th>Description</th><th>Return empty to</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
@@ -619,11 +619,11 @@ function renderPlaces(){
     el.innerHTML = '<table class="ros"><thead><tr><th>Place</th><th>Town</th><th>Takes car types</th><th>Receives</th><th>Ships</th><th></th></tr></thead><tbody>'
       + S.places.map(function(p, i){
         return '<tr data-pi="' + i + '">'
-          + '<td class="wide"><span class="ml">Place</span><input type="text" data-pf="name" value="' + esc(p.name) + '" placeholder="Acme Feed &amp; Seed" aria-label="Place name" maxlength="36"></td>'
-          + '<td><span class="ml">Town</span><input type="text" data-pf="town" value="' + esc(p.town) + '" placeholder="Millbrook" aria-label="Town" maxlength="24"></td>'
-          + '<td class="mk"><span class="ml">Takes types</span><input type="text" data-pf="takes" value="' + esc(p.takes) + '" placeholder="XM, LO" aria-label="Car types it takes" maxlength="30"></td>'
-          + '<td><span class="ml">Receives</span><input type="text" data-pf="gets" value="' + esc(p.gets) + '" placeholder="Feed" aria-label="What it receives" maxlength="30"></td>'
-          + '<td><span class="ml">Ships</span><input type="text" data-pf="ships" value="' + esc(p.ships) + '" placeholder="(nothing)" aria-label="What it ships" maxlength="30"></td>'
+          + '<td class="wide"><span class="ml">Place</span><input type="text" id="' + esc(p.id) + '-name" data-pf="name" value="' + esc(p.name) + '" placeholder="Acme Feed &amp; Seed" aria-label="Place name" maxlength="36"></td>'
+          + '<td><span class="ml">Town</span><input type="text" id="' + esc(p.id) + '-town" data-pf="town" value="' + esc(p.town) + '" placeholder="Millbrook" aria-label="Town" maxlength="24"></td>'
+          + '<td class="mk"><span class="ml">Takes types</span><input type="text" id="' + esc(p.id) + '-takes" data-pf="takes" value="' + esc(p.takes) + '" placeholder="XM, LO" aria-label="Car types it takes" maxlength="30"></td>'
+          + '<td><span class="ml">Receives</span><input type="text" id="' + esc(p.id) + '-gets" data-pf="gets" value="' + esc(p.gets) + '" placeholder="Feed" aria-label="What it receives" maxlength="30"></td>'
+          + '<td><span class="ml">Ships</span><input type="text" id="' + esc(p.id) + '-ships" data-pf="ships" value="' + esc(p.ships) + '" placeholder="(nothing)" aria-label="What it ships" maxlength="30"></td>'
           + '<td class="del"><button class="x" data-delplace="' + i + '" aria-label="Remove this place">×</button></td></tr>';
       }).join('') + '</tbody></table>';
   }
@@ -646,14 +646,14 @@ function renderBills(){
   el.innerHTML = '<div class="wbl">' + S.bills.map(function(b, bi){
     var cys = b.cy.map(function(c, i){
       var opts = placeOptions(c.to).map(function(n){ return '<option' + (n === c.to ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
-      var A = ' data-b="' + bi + '" data-c="' + i + '"';
+      var A = ' data-b="' + bi + '" data-c="' + i + '"', I = function(k){ return ' id="' + esc(b.id) + '-' + i + '-' + k + '"'; };
       return '<span class="k">' + (i + 1) + '</span><div>'
-        + '<div class="two"><label class="mini">Move<select' + A + ' data-k="kind"><option value="load"' + (c.kind === 'load' ? ' selected' : '') + '>Load</option><option value="empty"' + (c.kind === 'empty' ? ' selected' : '') + '>Empty</option></select></label>'
-        + '<label class="mini">' + (c.kind === 'empty' ? 'Empty to' : 'To (consignee)') + '<input type="text" list="placeList"' + A + ' data-k="to" value="' + esc(c.to) + '"></label></div>'
-        + (c.kind === 'load' ? '<div class="two" style="margin-top:3px"><label class="mini">Lading<input type="text"' + A + ' data-k="lading" value="' + esc(c.lading) + '"></label><label class="mini">From (shipper)<input type="text" list="placeList"' + A + ' data-k="from" value="' + esc(c.from) + '"></label></div>' : '')
+        + '<div class="two"><label class="mini">Move<select' + A + I('kind') + ' data-k="kind"><option value="load"' + (c.kind === 'load' ? ' selected' : '') + '>Load</option><option value="empty"' + (c.kind === 'empty' ? ' selected' : '') + '>Empty</option></select></label>'
+        + '<label class="mini">' + (c.kind === 'empty' ? 'Empty to' : 'To (consignee)') + '<input type="text" list="placeList"' + A + I('to') + ' data-k="to" value="' + esc(c.to) + '"></label></div>'
+        + (c.kind === 'load' ? '<div class="two" style="margin-top:3px"><label class="mini">Lading<input type="text"' + A + I('lading') + ' data-k="lading" value="' + esc(c.lading) + '"></label><label class="mini">From (shipper)<input type="text" list="placeList"' + A + I('from') + ' data-k="from" value="' + esc(c.from) + '"></label></div>' : '')
         + '</div>';
     }).join('');
-    return '<div class="wbi"><h3>Waybill for car type <input type="text" data-b="' + bi + '" data-k="type" value="' + esc(b.type) + '" list="typeList" aria-label="Car type" style="width:64px;font-family:var(--type);text-transform:uppercase;border:1px solid #bba;padding:2px 4px"> <button class="x" style="margin-left:auto" data-delbill="' + bi + '" aria-label="Remove this waybill">×</button></h3>'
+    return '<div class="wbi"><h3>Waybill for car type <input type="text" id="' + esc(b.id) + '-type" data-b="' + bi + '" data-k="type" value="' + esc(b.type) + '" list="typeList" aria-label="Car type" style="width:64px;font-family:var(--type);text-transform:uppercase;border:1px solid #bba;padding:2px 4px"> <button class="x" style="margin-left:auto" data-delbill="' + bi + '" aria-label="Remove this waybill">×</button></h3>'
       + '<div class="need"' + (b.type.trim() ? ' hidden' : '') + '>Type a car type (XM, TM…) so you know which cars it goes in.</div>' + '<div class="cy">' + cys + '</div></div>';
   }).join('') + '</div><datalist id="placeList">' + placeOptions().map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
   counts();
@@ -759,20 +759,20 @@ $('carTable').addEventListener('keydown', function(e){ var p = e.target.closest(
 $('carNote').addEventListener('click', function(e){ if(e.target.id === 'clearEx') clearExample(); });
 $('rrName').addEventListener('input', function(e){ S.rr = e.target.value; save(); rack(); });
 
-var photoFor = -1;
+var photoFor = '';
 function pickPhoto(i){
   if(!isPro()){ toast('Photos on cards are part of Pro.'); track('pro-gate'); $('proSec').scrollIntoView({behavior:'smooth'}); return; }
-  photoFor = i; $('photoFile').value = ''; $('photoFile').click();
+  photoFor = (S.cars[i] || {}).id || ''; $('photoFile').value = ''; $('photoFile').click();
 }
 $('photoFile').addEventListener('change', function(){
-  var f = this.files && this.files[0]; if(!f || photoFor < 0) return;
+  var f = this.files && this.files[0]; if(!f || !photoFor) return;
   var img = new Image(), url = URL.createObjectURL(f);
   img.onload = function(){
     var k = Math.min(1, 420 / Math.max(img.width, img.height));
     var cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
     URL.revokeObjectURL(url);
-    var c = S.cars[photoFor]; if(!c) return;
+    var c = S.cars.filter(function(x){ return x.id === photoFor; })[0]; if(!c) return;
     c.photo = cv.toDataURL('image/jpeg', 0.7); save(); renderCars(); rack(); track('photo-add');
   };
   img.onerror = function(){ toast('That file could not be read as a picture.'); };
@@ -997,7 +997,8 @@ $('restoreFile').addEventListener('change', function(){
   var r = new FileReader();
   r.onload = function(){
     try{ var o = JSON.parse(r.result); if(!o || o.v !== 1 || !Array.isArray(o.cars)) throw 0;
-      if((S.cars.length || S.bills.length || S.places.length) && !confirm('Replace what is here now with the backup?')) return;
+      var lost = [[S.cars, 'car'], [S.places, 'place'], [S.bills, 'waybill']].map(function(x){ var n = x[0].filter(function(y){ return !y.ex; }).length; return n ? n + ' ' + x[1] + (n === 1 ? '' : 's') : ''; }).filter(Boolean);   /* example rows are not the visitor's own */
+      if(lost.length && JSON.stringify(o) !== JSON.stringify(S) && !confirm('Replace everything here with the backup?\n\nWhat is here now (' + lost.join(', ') + ') will be gone. To keep it, cancel and save a backup first.')) return;
       S = Object.assign(blank(), o); S.set = Object.assign(blank().set, o.set || {}); clean(); save(); renderAll(); toast('Backup loaded.');
     }catch(e){ toast('That file is not a Car Card Press backup.'); }
   };
@@ -1023,7 +1024,7 @@ function checkGift(code){
 function verifyLicense(email){
   var ac = window.AbortController ? new AbortController() : null; if(ac) setTimeout(function(){ ac.abort(); }, 10000);
   return fetch(VERIFY_URL, {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({app: APP_KEY, email: email}), signal: ac ? ac.signal : undefined})
-    .then(function(r){ return r.json(); })
+    .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
     .then(function(j){ if(j && j.ok) return j; throw new Error('check failed'); });
 }
 function renderPro(){
@@ -1054,24 +1055,56 @@ function unlock(){
   if(!v){ note.textContent = 'Enter your email or code.'; return; }
   if(unlocking) return; unlocking = true; $('licGo').disabled = true;
   note.textContent = 'Checking…';
-  checkGift(v).then(function(ok){
+  checkGift(v).catch(function(e){ if(v.indexOf('@') < 0) throw e; return false; }).then(function(ok){   // an email goes on to the purchase check even if the code check failed
     if(ok){ PRO = {key: v.toUpperCase(), kind:'gift'}; savePro(); track('gift-unlock'); track('gift-' + (v.toUpperCase().split('-')[1] || 'x').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12)); track('pro-unlocked'); renderAll(); toast('Pro unlocked. Enjoy.'); return; }
     if(v.indexOf('@') < 0){ note.textContent = 'That code was not recognised. Check it, or enter the email you paid with.'; return; }
     return verifyLicense(v).then(function(j){
       if(j.valid){ PRO = {key: v.toLowerCase(), kind:'paid'}; savePro(); track('pro-unlocked'); renderAll(); toast('Pro unlocked. Thank you!'); }
       else note.textContent = 'No purchase found for that email. Use the email from your Whop receipt.';
     });
-  }).catch(function(){ note.textContent = 'Could not check right now. Try again in a minute.'; })
+  }).catch(function(){ note.textContent = 'Could not check right now. Check your connection and try again in a few minutes.'; })
     .then(function(){ unlocking = false; var g = $('licGo'); if(g) g.disabled = false; });
 }
 
 /* ---------- start ---------- */
 function renderAll(){ $('rrName').value = S.rr; renderCars(); renderPlaces(); renderBills(); renderPro(); rack(); if(!$('pane-print').hidden) renderPrint(); }
 load(); loadPro(); renderAll();
-window.addEventListener('storage', function(e){
-  if(e.key === KEY){ load(); renderAll(); }
-  if(e.key === 'ccp.pro'){ loadPro(); renderAll(); }
-});
+/* ---------- another tab (or a backup restored on /my/) changed the saved data (11-30, audit B6) ----------
+   The new data is taken at once, so this tab never writes its old copy over it. The page is redrawn at once too, except while the
+   visitor is typing: then when they leave the field. Their place (which event/show/piece is open, cursor, selection) stays. */
+var LATE = false, LEFT = false, PTR = false, EAT = false;
+function isField(el){ return !!el && (/^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|file|range)$/.test(el.type))); }
+function readSaved(){
+  if(!$('saveBar').hidden) return false;   // this tab could not save its own work: don't drop it
+  var was = S; load(); return S !== was;
+}
+function rowId(el){   // what the field writes to (rows are numbered, so a row deleted elsewhere shifts them)
+  var r = el && el.closest ? el.closest('[data-i],[data-pi],[data-b]') : null; if(!r) return '-';
+  var x = r.dataset.i != null ? S.cars[+r.dataset.i] : r.dataset.pi != null ? S.places[+r.dataset.pi] : S.bills[+r.dataset.b];
+  return x ? x.id : '';
+}
+function drawSaved(){ $('rrName').value = S.rr; renderCars(); renderPlaces(); renderBills(); rack(); if(!$('pane-print').hidden) renderPrint(); }   /* not the Pro box: an email may be half typed there */
+function redraw(){
+  LATE = LEFT = false;
+  var a = document.activeElement, q = '', s = null, b = null;
+  if(a && a !== document.body){ q = Array.prototype.map.call(a.attributes, function(x){ return x.name.indexOf('data-') === 0 ? '[' + x.name + '="' + x.value + '"]' : ''; }).join(''); try{ s = [a.selectionStart, a.selectionEnd]; }catch(e){} }
+  drawSaved();
+  if(!a || a === document.body || document.activeElement === a) return;
+  try{ b = a.id ? document.getElementById(a.id) : q ? document.querySelector(q) : null;
+    if(b){ b.focus({preventScroll: true}); if(s && s[0] != null) b.setSelectionRange(s[0], s[1]); else if(isField(b) && b.select) b.select(); } }catch(e){}
+}
+function drawWhenFree(){ if(!isField(document.activeElement) || !document.hasFocus()) redraw(); else LATE = true; }
+function takeSaved(){
+  var a = document.activeElement, id = rowId(a); if(!readSaved()) return;
+  if(document.activeElement === a && rowId(a) === id) drawWhenFree(); else redraw();   // the row being typed in moved or went away: redraw now
+}
+window.addEventListener('storage', function(e){ if(e.key === KEY) takeSaved(); else if(e.key === PROKEY) takePro(); });
+window.addEventListener('pageshow', function(e){ if(e.persisted){ takePro(); takeSaved(); } });   // Back button: the page slept while the data changed
+document.addEventListener('focusout', function(){ if(LATE){ LEFT = true; setTimeout(function(){ if(LATE && !PTR) redraw(); }, 0); } });
+document.addEventListener('pointerdown', function(e){ PTR = true; EAT = false; if(LATE && !isField(e.target)){ redraw(); EAT = !document.documentElement.contains(e.target); } }, true);   // a button drawn before the change must not act on the new data
+['pointerup', 'pointercancel'].forEach(function(n){ document.addEventListener(n, function(){ PTR = false; if(LATE && LEFT) setTimeout(function(){ if(LATE) redraw(); }, 0); }, true); });
+window.addEventListener('click', function(e){ if(EAT){ EAT = false; e.stopPropagation(); e.preventDefault(); } }, true);
+function takePro(){ loadPro(); if(isPro()) renderPro(); drawWhenFree(); }
 /* pro-seen: the Pro box stayed on screen 2 s after the visitor scrolled or clicked something (not just a tall screen at load) */
 var proSeen = false, acted = false, proTimer = 0;
 ['scroll','click','keydown'].forEach(function(ev){ addEventListener(ev, function(){ acted = true; }, {passive:true, once:true}); });
