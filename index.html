@@ -410,6 +410,37 @@ function trackOnce(name){
   try{ var f = JSON.parse(localStorage.getItem('ccp.flags') || '{}'); if(f[name]) return; f[name] = 1; localStorage.setItem('ccp.flags', JSON.stringify(f)); }catch(e){}
   track(name);
 }
+/* ---------- unified funnel (marketing/FUNNEL_STANDARD.md, 12-06): the same u-* names in every tool, sent on top of the events above ----------
+   u-start / u-result / u-export / u-wall / u-return: once per tab (a reload included), plus a copy tagged .mail (this tab came in on a letter
+   code ccmail-NNN / ccbNNNN or its -s pass-on) or .web. u-size-<tier>: the modeler's own cars (what the free line counts: 12 printed). The
+   highest tier sent is kept in this browser; a jump sends every tier in between, so u-size-X counts browsers whose roster ever had X cars.
+   Example cars never count. Self-tests (?via=selftest...) send only "<event>.<code>"; ?via=selftestXX&fire=u sends each u-* once.
+   These go through their own queue, 700 ms apart (GoatCounter drops more than ~4 hits a second from one visitor, FACTORY 3). */
+var U_EVENTS = ['u-start', 'u-result', 'u-export', 'u-wall', 'u-return', 'u-size-1', 'u-size-2', 'u-size-3-5', 'u-size-6-10', 'u-size-11-20', 'u-size-21-50', 'u-size-51+'];
+var U_VIA = (function(){ var v = ''; try{ v = cleanVia(new URLSearchParams(location.search).get('via')); }catch(e){}
+  try{ if(v) sessionStorage.setItem('ccp.uvia', v); else v = sessionStorage.getItem('ccp.uvia') || ''; }catch(e){} return v; })();
+var U_MAIL = /^(ccb\d{4}|ccmail-\d{3})(-s)?$/.test(U_VIA), U_ST = SRC.indexOf('selftest') === 0 ? SRC : '';
+var U_ONCE = {}, U_Q = [], U_BUSY = false, U_READY = 0, U_WAITS = 0, U_SIZE = -1, U_TIERS = ['1', '2', '3-5', '6-10', '11-20', '21-50', '51+'];
+function uSend(n){ U_Q.push(n); uDrain(); }
+function uDrain(){
+  if(U_BUSY || !U_Q.length) return;
+  var later = function(ms){ U_BUSY = true; setTimeout(function(){ U_BUSY = false; uDrain(); }, ms); };
+  if(!(window.goatcounter && window.goatcounter.count)){ if(++U_WAITS > 120){ U_Q.length = 0; return; } later(500); return; }
+  if(!U_READY) U_READY = Date.now();
+  if(Date.now() - U_READY < 1500){ later(1500 - (Date.now() - U_READY)); return; }   // let count.js send its own pageview first
+  try{ window.goatcounter.count({path: U_Q[0], title: U_Q[0], event: true}); }catch(e){} U_Q.shift(); later(700);
+}
+function uOnce(name){ if(U_ONCE[name]) return true; U_ONCE[name] = 1; try{ var o = JSON.parse(sessionStorage.getItem('ccp.u1') || '{}') || {}; if(o[name]) return true; o[name] = 1; sessionStorage.setItem('ccp.u1', JSON.stringify(o)); }catch(e){} return false; }
+function trackU(name){ if(uOnce(name)) return; if(U_ST){ uSend(name + '.' + U_ST); return; } uSend(name); uSend(name + (U_MAIL ? '.mail' : '.web')); }
+function uSize(n){
+  var t = n >= 51 ? 6 : n >= 21 ? 5 : n >= 11 ? 4 : n >= 6 ? 3 : n >= 3 ? 2 : n >= 2 ? 1 : n >= 1 ? 0 : -1, had = U_SIZE;
+  try{ var k = parseInt(localStorage.getItem('ccp.usize'), 10); if(k > had) had = Math.min(k, 6); }catch(e){}   // another tab may have sent it
+  if(t <= had) return;
+  U_SIZE = t; try{ localStorage.setItem('ccp.usize', String(t)); }catch(e){}
+  for(var i = had + 1; i <= t; i++) trackU('u-size-' + U_TIERS[i]);
+}
+function uEdit(){ if(!ownCars().length) return; trackU('u-start'); try{ if(!localStorage.getItem('ccp.uday')) localStorage.setItem('ccp.uday', uToday()); }catch(e){} uSize(ownCars().length); }
+function uToday(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 
 /* ---------- state ---------- */
 var KEY = 'ccp.state', PROKEY = 'ccp.pro';
@@ -571,8 +602,8 @@ function doPrint(kind){
   $('pageSize').textContent = '@page{size:' + (S.set.paper === 'a4' ? 'A4' : 'letter') + ';margin:0}';
   $('printArea').innerHTML = r.html;
   track(kind === 'cards' ? 'print-cards' : 'print-bills');
-  if(ownCars().length) trackOnce('print-own');
-  if(kind === 'cards' && !isPro() && ownCars().length > FREE_CARS){ track('limit-hit'); toast('Printed your first ' + FREE_CARS + ' cars. Pro prints all ' + ownCars().length + '.'); }
+  if(ownCars().length){ trackOnce('print-own'); trackU('u-export'); }
+  if(kind === 'cards' && !isPro() && ownCars().length > FREE_CARS){ track('limit-hit'); trackU('u-wall'); toast('Printed your first ' + FREE_CARS + ' cars. Pro prints all ' + ownCars().length + '.'); }
   setTimeout(function(){ window.print(); }, 60);
 }
 window.addEventListener('afterprint', function(){ $('printArea').innerHTML = ''; });
@@ -582,7 +613,7 @@ window.addEventListener('beforeprint', function(){
   var r = sheetsHTML(pvKind);
   if(!r.pages) r = sheetsHTML(pvKind === 'cards' ? 'bills' : 'cards');
   $('pageSize').textContent = '@page{size:' + (S.set.paper === 'a4' ? 'A4' : 'letter') + ';margin:0}';
-  $('printArea').innerHTML = r.html; if(r.pages) track('print-menu');
+  $('printArea').innerHTML = r.html; if(r.pages){ track('print-menu'); if(ownCars().length) trackU('u-export'); }
 });
 
 /* ---------- rendering the editor ---------- */
@@ -609,6 +640,7 @@ function renderCars(){
   if(ex) note = 'Example cars are marked so you can clear them: <button class="lnk" id="clearEx">remove the example</button>. ';
   if(!isPro() && n > FREE_CARS) note += 'Free prints the first ' + FREE_CARS + ' of your cars; <a href="#proSec">Pro</a> prints all ' + n + '.';
   if(n > FREE_CARS) trackOnce('own-13');
+  if(!isPro() && n > FREE_CARS && U_ONCE['u-start']) trackU('u-wall');   // the "Free prints the first 12" note came up after their own edit in this tab (not just on opening the page)
   $('carNote').innerHTML = note;
   counts();
 }
@@ -729,7 +761,7 @@ function go(tab){
   $('toast').hidden = true;
   document.querySelectorAll('.steps button').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.tab === tab); });
   ['cars','places','bills','print'].forEach(function(t){ $('pane-' + t).hidden = t !== tab; });
-  if(tab === 'print') renderPrint();
+  if(tab === 'print'){ renderPrint(); if(ownCars().length) trackU('u-result'); }   // u-result = the print sheet of cards made from their own roster
   if(tab === 'bills') renderBills();
   if(tab === 'places') renderPlaces();
   var nav = document.querySelector('.steps'); if(nav.getBoundingClientRect().top < 0 || nav.getBoundingClientRect().top > innerHeight * .6) nav.scrollIntoView({behavior:'smooth'});
@@ -742,6 +774,7 @@ var started = false;
 function touched(){
   if(!started && ownCars().length){ started = true; trackOnce('tool-start'); }
   if(ownCars().length >= 5) trackOnce('own-5');
+  uEdit();
 }
 function addCar(){ S.cars.push({id: uid('c'), mark:'', num:'', type:'', desc:'', home:'', note:'', photo:''}); save(); renderCars(); var ins = $('carTable').querySelectorAll('tr:last-child input'); if(ins[0]) ins[0].focus(); }
 $('addCar').addEventListener('click', addCar);
@@ -762,7 +795,7 @@ $('rrName').addEventListener('input', function(e){ S.rr = e.target.value; save()
 
 var photoFor = '';
 function pickPhoto(i){
-  if(!isPro()){ toast('Photos on cards are part of Pro.'); track('pro-gate'); $('proSec').scrollIntoView({behavior:'smooth'}); return; }
+  if(!isPro()){ toast('Photos on cards are part of Pro.'); track('pro-gate'); trackU('u-wall'); $('proSec').scrollIntoView({behavior:'smooth'}); return; }
   photoFor = (S.cars[i] || {}).id || ''; $('photoFile').value = ''; $('photoFile').click();
 }
 $('photoFile').addEventListener('change', function(){
@@ -915,7 +948,7 @@ function dealFor(t){
 }
 $('dealBtn').addEventListener('click', function(){
   var cars = S.cars.filter(function(c){ return c.mark || c.num; });
-  if(!isPro()){ $('dealNote').innerHTML = 'Making waybills from your places is part of Pro. Free: add blank waybills and fill them in. <a href="#proSec">See Pro</a>'; track('pro-gate'); return; }
+  if(!isPro()){ $('dealNote').innerHTML = 'Making waybills from your places is part of Pro. Free: add blank waybills and fill them in. <a href="#proSec">See Pro</a>'; track('pro-gate'); trackU('u-wall'); return; }
   if(!cars.length){ toast('Add your cars first.'); go('cars'); return; }
   if(!S.places.some(function(p){ return p.name && p.takes; })){ toast('Add places and the car types they take first.'); go('places'); return; }
   if(ownCars().length) cars = cars.filter(function(c){ return !c.ex; });
@@ -1000,7 +1033,7 @@ $('restoreFile').addEventListener('change', function(){
     try{ var o = JSON.parse(r.result); if(!o || o.v !== 1 || !Array.isArray(o.cars)) throw 0;
       var lost = [[S.cars, 'car'], [S.places, 'place'], [S.bills, 'waybill']].map(function(x){ var n = x[0].filter(function(y){ return !y.ex; }).length; return n ? n + ' ' + x[1] + (n === 1 ? '' : 's') : ''; }).filter(Boolean);   /* example rows are not the visitor's own */
       if(lost.length && JSON.stringify(o) !== JSON.stringify(S) && !confirm('Replace everything here with the backup?\n\nWhat is here now (' + lost.join(', ') + ') will be gone. To keep it, cancel and save a backup first.')) return;
-      S = Object.assign(blank(), o); S.set = Object.assign(blank().set, o.set || {}); clean(); save(); renderAll(); toast('Backup loaded.');
+      S = Object.assign(blank(), o); S.set = Object.assign(blank().set, o.set || {}); clean(); save(); renderAll(); toast('Backup loaded.'); uEdit();
     }catch(e){ toast('That file is not a Car Card Press backup.'); }
   };
   r.readAsText(f);
@@ -1070,6 +1103,8 @@ function unlock(){
 /* ---------- start ---------- */
 function renderAll(){ $('rrName').value = S.rr; renderCars(); renderPlaces(); renderBills(); renderPro(); rack(); if(!$('pane-print').hidden) renderPrint(); }
 load(); loadPro(); renderAll();
+/* u-return: their own cars were saved on an earlier day (before 12-06 there was no ccp.uday: those browsers start counting from today) */
+if(ownCars().length){ (function(){ var d = ''; try{ d = localStorage.getItem('ccp.uday') || ''; if(!d) localStorage.setItem('ccp.uday', uToday()); }catch(e){} if(d && d < uToday()) trackU('u-return'); })(); }
 /* ---------- another tab (or a backup restored on /my/) changed the saved data (11-30, audit B6) ----------
    The new data is taken at once, so this tab never writes its old copy over it. The page is redrawn at once too, except while the
    visitor is typing: then when they leave the field. Their place (which event/show/piece is open, cursor, selection) stays. */
@@ -1122,6 +1157,7 @@ if(GC_CODE){ var gs = document.createElement('script'); gs.async = true; gs.src 
   var seen = ''; try{ seen = sessionStorage.getItem('ccp.seen') || ''; sessionStorage.setItem('ccp.seen', via + '|' + af); }catch(e){}
   if(seen !== via + '|' + af){ if(via) track('via-' + via); if(af) track('aff-' + af); }   /* a reload is not a new visit */
   if(q.get('bought') === '1') track('bought-return');
+  if(U_ST && q.get('fire') === 'u') U_EVENTS.forEach(function(n){ uSend(n + '.' + U_ST); });   // u-* laptop check
   /* measurement check from a real browser: ?via=selftest&fire=all sends every funnel event once, only as "<event>.selftest",
      so the plain counts stay clean (GoatCounter drops hits from our server's IP, so this is run on the laptop) */
   if(via === 'selftest' && q.get('fire') === 'all'){ Object.keys(FUNNEL_EV).forEach(function(n, i){ setTimeout(function(){ track(n + '.selftest', 1); }, 4000 + 1500 * i); }); setTimeout(function(){ track('gift-selftest'); }, 2500); }   /* spaced out: GoatCounter dropped a burst of 5+ hits within a second (11-24 test) */
