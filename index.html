@@ -375,10 +375,11 @@ footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
 var SITE = 'https://samsbench.com/car-cards/';
 var APP_KEY = 'car-cards';
 var VERIFY_URL = 'https://app-bizz-api.whop.site/api/verify';
-/* Pro: $9 once, free tier prints 12 cars (user's choice question, 11-24). */
-var PRICE = '$9';
-var CHECKOUT_PLAN = 'plan_4c30c2JzMtq2z';   // Whop prod_qbF95qRgVVGKJ "Car Card Press Pro", $9 one-time (user 11-24); used with ?a=<affiliate>
-var CHECKOUT_REDIRECT = 'https://whop.com/checkout/ch_gxg8nweO0ieIyDQ/';   // same plan, returns to samsbench.com/car-cards/?bought=1
+/* Pro: free tier prints 12 cars (user's choice question, 11-24). 12-17 (user 12-16): Pro is first month free, then $3 a month
+   (was $9 once, plan_4c30c2JzMtq2z; its buyers stay Pro, /api/verify still says valid for them). */
+var PRICE = '$3';
+var CHECKOUT_PLAN = 'plan_MKCIsnOjE1Ojt';   // Whop prod_qbF95qRgVVGKJ "Car Card Press Pro", first month free then $3/month (12-17); used with ?a=<affiliate>
+var CHECKOUT_REDIRECT = 'https://whop.com/checkout/ch_NvnTBydIuOrnXUB/';   // same plan, returns to samsbench.com/car-cards/?bought=1
 var FREE_CARS = 12;              // free tier prints up to this many car cards
 /* 11-25 (attack fix #6, user approved): gift codes are checked by app-bizz-api; their fingerprints are no longer in this
    page, so they can't be cracked offline. giftAsk(h) asks the server once; GIFT keeps the old call sites working. */
@@ -474,6 +475,17 @@ var PRO = {key:'', kind:''};
 function loadPro(){ try{ var t = localStorage.getItem('ccp.pro'); if(t) PRO = Object.assign(PRO, JSON.parse(t)); }catch(e){} }
 function savePro(){ try{ localStorage.setItem('ccp.pro', JSON.stringify(PRO)); }catch(e){} }
 function isPro(){ return !!PRO.key; }
+/* 12-17: Pro is monthly now, so an email unlock asks /api/verify again once a week; a cancelled or lapsed plan stops being Pro
+   (event pro-lapsed). A failed check (offline, server down) keeps Pro. Gift codes are not re-checked. */
+function recheckPro(){
+  if(PRO.kind !== 'paid' || String(PRO.key).indexOf('@') < 0 || Date.now() - (+PRO.checked || 0) < 7 * 864e5) return;
+  try{ fetch(VERIFY_URL, {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({app: APP_KEY, email: PRO.key})})
+    .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if(!j || !j.ok) return;
+      if(j.valid){ PRO.checked = Date.now(); savePro(); }
+      else { PRO = {key:'', kind:''}; try{ localStorage.removeItem(PROKEY); }catch(e){} track('pro-lapsed'); renderAll(); }
+    }).catch(function(){}); }catch(e){}
+}
 
 /* ---------- helpers ---------- */
 function $(id){ return document.getElementById(id); }
@@ -1068,14 +1080,14 @@ function renderPro(){
     el.innerHTML = '<p>Pro is on for this browser. Photos, the waybill maker and any number of cars are unlocked. Thanks for backing a small tool.</p>';
     return;
   }
-  var buy = (PRICE && buyUrl()) ? '<a class="btn go" id="buyBtn" href="' + esc(buyUrl()) + '" target="_blank" rel="noopener">Get Pro · ' + esc(PRICE) + ' once</a>' : '';
+  var buy = (PRICE && buyUrl()) ? '<a class="btn go" id="buyBtn" href="' + esc(buyUrl()) + '" target="_blank" rel="noopener">Get Pro · first month free</a>' : '';
   el.innerHTML = '<ul>'
     + '<li>Print cards for your whole roster (free prints ' + FREE_CARS + ' cars)</li>'
     + '<li>A photo of each car on its card, straight from your phone</li>'
     + '<li>The waybill maker: one press gives every car a 4-move waybill from your places</li>'
     + '<li>No credit line on your sheets</li></ul>'
     + '<div class="row">' + buy + '</div>'
-    + '<p style="margin:10px 0 0">One payment, no subscription. Pro stays on in this browser; use your email to turn it on in another.</p>'
+    + '<p style="margin:10px 0 0">First month free, then ' + esc(PRICE) + ' a month. Cancel any time on Whop; cancel in the first month and you pay nothing. Pro stays on in this browser; use your email to turn it on in another.</p>'
     + '<p style="margin:14px 0 6px">Already bought, or got a code from Sam? Enter the email you paid with, or the code.</p>'
     + '<div class="row"><input type="text" id="licKey" placeholder="Email or code" autocomplete="email" aria-label="Email or code"><button class="btn" id="licGo">Unlock Pro</button></div>'
     + '<div class="msg" id="licNote" role="status"></div>';
@@ -1093,7 +1105,7 @@ function unlock(){
     if(ok){ PRO = {key: v.toUpperCase(), kind:'gift'}; savePro(); track('gift-unlock'); track('gift-' + (v.toUpperCase().split('-')[1] || 'x').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12)); track('pro-unlocked'); renderAll(); toast('Pro unlocked. Enjoy.'); return; }
     if(v.indexOf('@') < 0){ note.textContent = 'That code was not recognised. Check it, or enter the email you paid with.'; return; }
     return verifyLicense(v).then(function(j){
-      if(j.valid){ PRO = {key: v.toLowerCase(), kind:'paid'}; savePro(); track('pro-unlocked'); renderAll(); toast('Pro unlocked. Thank you!'); }
+      if(j.valid){ PRO = {key: v.toLowerCase(), kind:'paid', checked: Date.now()}; savePro(); track('pro-unlocked'); renderAll(); toast('Pro unlocked. Thank you!'); }
       else note.textContent = 'No purchase found for that email. Use the email from your Whop receipt.';
     });
   }).catch(function(){ note.textContent = 'Could not check right now. Check your connection and try again in a few minutes.'; })
@@ -1102,7 +1114,7 @@ function unlock(){
 
 /* ---------- start ---------- */
 function renderAll(){ $('rrName').value = S.rr; renderCars(); renderPlaces(); renderBills(); renderPro(); rack(); if(!$('pane-print').hidden) renderPrint(); }
-load(); loadPro(); renderAll();
+load(); loadPro(); renderAll(); recheckPro();
 /* u-return: their own cars were saved on an earlier day (before 12-06 there was no ccp.uday: those browsers start counting from today) */
 if(ownCars().length){ (function(){ var d = ''; try{ d = localStorage.getItem('ccp.uday') || ''; if(!d) localStorage.setItem('ccp.uday', uToday()); }catch(e){} if(d && d < uToday()) trackU('u-return'); })(); }
 /* ---------- another tab (or a backup restored on /my/) changed the saved data (11-30, audit B6) ----------
