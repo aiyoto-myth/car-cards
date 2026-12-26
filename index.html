@@ -7,6 +7,7 @@
 <title>Car Card Press · print model railroad car cards and waybills</title>
 <meta name="description" content="Type or paste your freight car roster once, then print car cards and 4-cycle waybills on plain paper. Cut and fold lines, Letter or A4, photos with Pro. Free for up to 12 cars, works in the browser, no sign-up.">
 <link rel="canonical" href="https://samsbench.com/car-cards/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 30'%3E%3Crect x='1' y='1' width='22' height='28' fill='%23fffdf6' stroke='%2324434a' stroke-width='2'/%3E%3Crect x='1' y='17' width='22' height='12' fill='%23e9dcbc' stroke='%2324434a' stroke-width='2'/%3E%3Crect x='4' y='5' width='16' height='3' fill='%2324434a'/%3E%3Crect x='4' y='10' width='10' height='2' fill='%2324434a'/%3E%3Crect x='4' y='21' width='16' height='3' fill='%23a8321d'/%3E%3C/svg%3E">
 <meta property="og:title" content="Car Card Press: car cards and 4-cycle waybills from your roster">
 <meta property="og:description" content="Paste your roster, print car cards and waybills on plain paper. Free, no sign-up.">
 <meta property="og:url" content="https://samsbench.com/car-cards/">
@@ -176,22 +177,30 @@ label.fld select{max-width:100%}
 /* pro */
 .pro{background:var(--rail);color:#fff;padding:22px;border:2px solid var(--ink);margin-top:26px}
 .pro h2{font-size:26px;text-transform:uppercase}
-.pro ul{margin:10px 0 14px;padding-left:20px}
+.pro ul{margin:8px 0 12px;padding-left:20px}
+.pro-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0 14px}
+.pro-box{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.3);padding:12px 14px}
+.pro-box h3{font-size:17px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
 .pro .btn{border-color:#fff}
-.pro input{border:2px solid #fff;padding:8px;background:#fff;color:var(--ink);min-width:240px}
+.pro input{border:2px solid #fff;padding:8px;background:#fff;color:var(--ink);min-width:0;flex:1 1 220px;max-width:340px}
 .pro .msg{margin-top:8px;font-weight:600}
 .lock{display:inline-block;font-family:var(--head);font-size:12px;letter-spacing:.05em;background:var(--rail);color:#fff;padding:1px 6px;text-transform:uppercase;vertical-align:middle}
+.dup{border:1px solid var(--line);background:#f6eedb;cursor:pointer;font-family:var(--head);font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:4px 7px;min-height:32px;color:var(--ink);margin-left:auto}
+.dup:hover{background:#fff;border-color:var(--ink)}
 
 footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
 
 .savebar{position:sticky;top:52px;z-index:6;background:#fff1cf;border:2px solid var(--warn);padding:8px 12px;font-size:15px;margin:8px 0}
 .savebar[hidden]{display:none}
+.exbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#f6eedb;border:2px solid var(--rail);padding:8px 12px;font-size:15px;margin:10px 0 0}
+.exbar[hidden]{display:none}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;font-size:15px;z-index:50;max-width:90vw}
 .toast[hidden]{display:none}
 
 @media (max-width:860px){
   .hero{grid-template-columns:1fr}
   .hero h1{font-size:30px}
+  .pro-cols{grid-template-columns:1fr}
   .ph{width:56px;height:56px}
   .rack{min-height:300px}
   .steps button{font-size:13px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -204,6 +213,9 @@ footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
   table.ros td.phc{grid-row:span 3}
   table.ros td.del{grid-column:4;grid-row:1}
   table.ros td.wide{grid-column:2 / 4}
+  #placeTable table.ros tr{position:relative;grid-template-columns:1fr 1fr;gap:4px 6px}
+  #placeTable table.ros td.wide{grid-column:1 / -1;padding-right:44px}
+  #placeTable table.ros td.del{position:absolute;right:0;top:6px;grid-column:auto;grid-row:auto}
   table.ros input[type=text]{border-color:#e0d4b6}
   .ml{display:block;padding:0 2px}
   .sheet-ui .row > label.fld{flex:1 1 100%}
@@ -253,6 +265,7 @@ footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
     <button role="tab" data-tab="bills" aria-selected="false"><span class="n">3</span>Waybills<span class="c" id="cntBills"></span></button>
     <button role="tab" data-tab="print" aria-selected="false"><span class="n">4</span>Print</button>
   </nav>
+  <div class="exbar" id="exBar" hidden><span>Showing the example railroad (Mill Creek Branch).</span><button class="btn small" id="exBarClear">Clear example &amp; start mine</button></div>
 
   <!-- 1 CARS -->
   <section class="pane" id="pane-cars">
@@ -267,7 +280,9 @@ footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
       <div id="carTable"></div>
       <div class="row" style="margin-top:10px">
         <button class="btn" id="addCar">+ Add a car</button>
+        <button class="btn small" id="exportCsv">Export roster CSV</button>
         <span class="note" id="carNote"></span>
+        <button class="btn small" data-go="places" style="margin-left:auto">Next: Places →</button>
       </div>
       <details class="paste" id="pasteBox">
         <summary>Paste from a spreadsheet</summary>
@@ -299,6 +314,7 @@ footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
         <label class="fld" style="flex-direction:row;align-items:center;gap:8px;margin-left:auto">Off-layout / staging is called
           <input type="text" id="stagingName" style="width:150px" maxlength="30">
         </label>
+        <button class="btn small" data-go="bills">Next: Waybills →</button>
       </div>
     </div>
   </section>
@@ -311,6 +327,7 @@ footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
       <button class="btn" id="dealBtn">Make waybills for my cars</button>
       <button class="btn" id="addBill">+ Blank waybill</button>
       <span class="note" id="dealNote"></span>
+      <button class="btn small" data-go="print" style="margin-left:auto">Next: Print →</button>
     </div>
     <div id="billList"></div>
   </section>
@@ -362,7 +379,7 @@ footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
   <footer class="site">
     <p>Your roster stays in this browser on this device. Nothing is uploaded. Use <button class="lnk" id="backupBtn">Save a backup file</button> to move it to another computer, and <button class="lnk" id="restoreBtn">Load a backup</button> to bring it back.
       <input type="file" id="restoreFile" accept=".json,application/json" hidden></p>
-    <p>Car Card Press is made by Sam at <a href="https://samsbench.com/">samsbench.com</a>.</p>
+    <p>Car Card Press is made by Sam · <a href="https://samsbench.com/">All tools at samsbench.com</a>.</p>
   <p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p></footer>
 </main>
 
@@ -629,6 +646,16 @@ window.addEventListener('beforeprint', function(){
 });
 
 /* ---------- rendering the editor ---------- */
+function updateCarNote(){
+  var n = ownCars().length, ex = S.cars.some(function(c){ return c.ex; }) || S.places.some(function(p){ return p.ex; }) || S.bills.some(function(b){ return b.ex; });
+  var note = '';
+  if(ex) note = 'Example cars are marked so you can clear them: <button class="lnk" id="clearEx">remove the example</button>. ';
+  if(!isPro() && n > FREE_CARS) note += 'Free prints the first ' + FREE_CARS + ' of your cars; <a href="#proSec">Pro</a> prints all ' + n + '.';
+  if(n > FREE_CARS) trackOnce('own-13');
+  if(!isPro() && n > FREE_CARS && U_ONCE['u-start']) trackU('u-wall');   // the "Free prints the first 12" note came up after their own edit in this tab (not just on opening the page)
+  $('carNote').innerHTML = note;
+  var eb = $('exBar'); if(eb) eb.hidden = !ex;
+}
 function renderCars(){
   var el = $('carTable');
   if(!S.cars.length){
@@ -647,13 +674,7 @@ function renderCars(){
     }).join('');
     el.innerHTML = '<table class="ros"><thead><tr><th>Photo</th><th>Road</th><th>Number</th><th>Type</th><th>Description</th><th>Return empty to</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
   }
-  var n = ownCars().length, ex = S.cars.filter(function(c){ return c.ex; }).length;
-  var note = '';
-  if(ex) note = 'Example cars are marked so you can clear them: <button class="lnk" id="clearEx">remove the example</button>. ';
-  if(!isPro() && n > FREE_CARS) note += 'Free prints the first ' + FREE_CARS + ' of your cars; <a href="#proSec">Pro</a> prints all ' + n + '.';
-  if(n > FREE_CARS) trackOnce('own-13');
-  if(!isPro() && n > FREE_CARS && U_ONCE['u-start']) trackU('u-wall');   // the "Free prints the first 12" note came up after their own edit in this tab (not just on opening the page)
-  $('carNote').innerHTML = note;
+  updateCarNote();
   counts();
 }
 function renderPlaces(){
@@ -690,7 +711,6 @@ function renderBills(){
   }
   el.innerHTML = '<div class="wbl">' + S.bills.map(function(b, bi){
     var cys = b.cy.map(function(c, i){
-      var opts = placeOptions(c.to).map(function(n){ return '<option' + (n === c.to ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
       var A = ' data-b="' + bi + '" data-c="' + i + '"', I = function(k){ return ' id="' + esc(b.id) + '-' + i + '-' + k + '"'; };
       return '<span class="k">' + (i + 1) + '</span><div>'
         + '<div class="two"><label class="mini">Move<select' + A + I('kind') + ' data-k="kind"><option value="load"' + (c.kind === 'load' ? ' selected' : '') + '>Load</option><option value="empty"' + (c.kind === 'empty' ? ' selected' : '') + '>Empty</option></select></label>'
@@ -698,7 +718,7 @@ function renderBills(){
         + (c.kind === 'load' ? '<div class="two" style="margin-top:3px"><label class="mini">Lading<input type="text"' + A + I('lading') + ' data-k="lading" value="' + esc(c.lading) + '"></label><label class="mini">From (shipper)<input type="text" list="placeList"' + A + I('from') + ' data-k="from" value="' + esc(c.from) + '"></label></div>' : '')
         + '</div>';
     }).join('');
-    return '<div class="wbi"><h3>Waybill for car type <input type="text" id="' + esc(b.id) + '-type" data-b="' + bi + '" data-k="type" value="' + esc(b.type) + '" list="typeList" aria-label="Car type" style="width:64px;font-family:var(--type);text-transform:uppercase;border:1px solid #bba;padding:2px 4px"> <button class="x" style="margin-left:auto" data-delbill="' + bi + '" aria-label="Remove this waybill">×</button></h3>'
+    return '<div class="wbi"><h3>Waybill for car type <input type="text" id="' + esc(b.id) + '-type" data-b="' + bi + '" data-k="type" value="' + esc(b.type) + '" list="typeList" aria-label="Car type" style="width:64px;font-family:var(--type);text-transform:uppercase;border:1px solid #bba;padding:2px 4px"> <button class="dup" data-dupbill="' + bi + '" title="Duplicate this waybill">Copy</button> <button class="x" data-delbill="' + bi + '" aria-label="Remove this waybill">×</button></h3>'
       + '<div class="need"' + (b.type.trim() ? ' hidden' : '') + '>Type a car type (XM, TM…) so you know which cars it goes in.</div>' + '<div class="cy">' + cys + '</div></div>';
   }).join('') + '</div><datalist id="placeList">' + placeOptions().map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
   counts();
@@ -779,7 +799,7 @@ function go(tab){
   var nav = document.querySelector('.steps'); if(nav.getBoundingClientRect().top < 0 || nav.getBoundingClientRect().top > innerHeight * .6) nav.scrollIntoView({behavior:'smooth'});
 }
 document.querySelectorAll('.steps button').forEach(function(b){ b.addEventListener('click', function(){ go(b.dataset.tab); }); });
-document.querySelectorAll('[data-go]').forEach(function(b){ b.addEventListener('click', function(){ go(b.dataset.go); if(!S.cars.length){ addCar(); } }); });
+document.querySelectorAll('[data-go]').forEach(function(b){ b.addEventListener('click', function(){ go(b.dataset.go); if(b.dataset.go === 'cars' && !S.cars.length){ addCar(); } }); });
 
 /* ---------- editing ---------- */
 var started = false;
@@ -790,11 +810,24 @@ function touched(){
 }
 function addCar(){ S.cars.push({id: uid('c'), mark:'', num:'', type:'', desc:'', home:'', note:'', photo:''}); save(); renderCars(); var ins = $('carTable').querySelectorAll('tr:last-child input'); if(ins[0]) ins[0].focus(); }
 $('addCar').addEventListener('click', addCar);
+function csvCell(s){ s = String(s == null ? '' : s); if(/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+$('exportCsv').addEventListener('click', function(){
+  var list = S.cars.filter(function(c){ return c.mark || c.num; });
+  if(!list.length){ toast('Add a car first before exporting CSV.'); return; }
+  var rows = [['Road', 'Number', 'Type', 'Description', 'Return empty to']];
+  list.forEach(function(c){ rows.push([c.mark, c.num, c.type, c.desc, c.home || S.staging || '']); });
+  var csv = rows.map(function(r){ return r.map(csvCell).join(','); }).join('\r\n');
+  var blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'car-card-press-' + (S.rr || 'roster').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase() + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast('Exported ' + list.length + ' car' + (list.length === 1 ? '' : 's') + ' as CSV.');
+});
 $('carTable').addEventListener('input', function(e){
   var t = e.target, tr = t.closest('tr'); if(!tr || !t.dataset.f) return;
   var c = S.cars[+tr.dataset.i]; if(!c) return;
   c[t.dataset.f] = t.value; if(t.dataset.f === 'mark' || t.dataset.f === 'num') delete c.ex;
-  save(); counts(); touched();
+  save(); counts(); touched(); updateCarNote(); rack();
 });
 $('carTable').addEventListener('click', function(e){
   var d = e.target.closest('[data-delcar]'); if(d){ S.cars.splice(+d.dataset.delcar, 1); save(); renderCars(); return; }
@@ -932,15 +965,22 @@ $('stagingName').addEventListener('input', function(e){ S.staging = e.target.val
 
 /* waybills */
 function blankBill(type){ return {id: uid('w'), type: type || '', cy:[0,1,2,3].map(function(){ return {kind:'load', to:'', from:'', lading:''}; })}; }
-$('addBill').addEventListener('click', function(){ S.bills.push(blankBill('')); save(); renderBills(); });
+$('addBill').addEventListener('click', function(){ var nb = blankBill(''); S.bills.push(nb); save(); renderBills(); var inp = $(nb.id + '-type'); if(inp) inp.focus(); });
 $('billList').addEventListener('input', function(e){
   var t = e.target; if(t.dataset.b == null) return;
   var b = S.bills[+t.dataset.b]; if(!b) return;
   if(t.dataset.c == null){ b[t.dataset.k] = t.value; var nd = t.closest('.wbi').querySelector('.need'); if(nd) nd.hidden = !!t.value.trim(); }
   else { var cy = b.cy[+t.dataset.c]; cy[t.dataset.k] = t.value; if(t.dataset.k === 'kind'){ if(t.value === 'empty'){ cy.from = ''; cy.lading = ''; } save(); renderBills(); return; } }
-  delete b.ex; delete b.auto; save();
+  delete b.ex; delete b.auto; save(); updateCarNote();
 });
-$('billList').addEventListener('click', function(e){ var d = e.target.closest('[data-delbill]'); if(d){ S.bills.splice(+d.dataset.delbill, 1); save(); renderBills(); } });
+$('billList').addEventListener('click', function(e){
+  var d = e.target.closest('[data-delbill]'); if(d){ S.bills.splice(+d.dataset.delbill, 1); save(); renderBills(); updateCarNote(); return; }
+  var dup = e.target.closest('[data-dupbill]'); if(dup){
+    var bi = +dup.dataset.dupbill, orig = S.bills[bi]; if(!orig) return;
+    var copy = {id: uid('w'), type: orig.type, cy: orig.cy.map(function(c){ return {kind:c.kind, to:c.to, from:c.from, lading:c.lading}; })};
+    S.bills.splice(bi + 1, 0, copy); save(); renderBills(); toast('Waybill duplicated.');
+  }
+});
 
 /* The waybill maker. For each car, one waybill of that car's type. Each half (moves 1-2, moves 3-4) visits one place:
    a place that receives this type gets a load in, then the car leaves loaded (if the place ships) or empty;
@@ -1025,8 +1065,10 @@ function clearExample(){
   S.bills = S.bills.filter(function(b){ return !b.ex; });
   if(S.rr === EXAMPLE.rr && !ownCars().length) S.rr = '';
   save(); $('rrName').value = S.rr; renderCars(); renderPlaces(); renderBills(); rack();
+  if(!$('pane-print').hidden) renderPrint();
 }
 $('exBtn').addEventListener('click', loadExample);
+$('exBarClear').addEventListener('click', function(){ clearExample(); go('cars'); toast('Example cleared. Ready for your roster.'); });
 
 /* ---------- backup ---------- */
 $('saveBarBackup').addEventListener('click', function(){ $('backupBtn').click(); });
@@ -1080,16 +1122,21 @@ function renderPro(){
     el.innerHTML = '<p>Pro is on for this browser. Photos, the waybill maker and any number of cars are unlocked. Thanks for backing a small tool.</p>';
     return;
   }
-  var buy = (PRICE && buyUrl()) ? '<a class="btn go" id="buyBtn" href="' + esc(buyUrl()) + '" target="_blank" rel="noopener">Get Pro · first month free</a>' : '';
-  el.innerHTML = '<ul>'
-    + '<li>Print cards for your whole roster (free prints ' + FREE_CARS + ' cars)</li>'
+  var buy = (PRICE && buyUrl()) ? '<a class="btn go" id="buyBtn" href="' + esc(buyUrl()) + '" target="_blank" rel="noopener noreferrer">Get Pro · first month free</a>' : '';
+  el.innerHTML = '<div class="pro-cols">'
+    + '<div class="pro-box"><h3>Free (always)</h3><ul>'
+    + '<li>Print up to ' + FREE_CARS + ' car cards (Letter or A4, fold-up or flat)</li>'
+    + '<li>Unlimited manual 4-cycle waybills</li>'
+    + '<li>Spreadsheet / JMRI paste, CSV export &amp; JSON backup</li></ul></div>'
+    + '<div class="pro-box"><h3>Pro (' + esc(PRICE) + '/month · first month free)</h3><ul>'
+    + '<li>Print cards for your whole roster (no ' + FREE_CARS + '-car cap)</li>'
     + '<li>A photo of each car on its card, straight from your phone</li>'
-    + '<li>The waybill maker: one press gives every car a 4-move waybill from your places</li>'
-    + '<li>No credit line on your sheets</li></ul>'
+    + '<li>1-click waybill maker from your industries and car types</li>'
+    + '<li>No credit line on your printed sheets</li></ul></div></div>'
     + '<div class="row">' + buy + '</div>'
     + '<p style="margin:10px 0 0">First month free, then ' + esc(PRICE) + ' a month. Cancel any time on Whop; cancel in the first month and you pay nothing. Pro stays on in this browser; use your email to turn it on in another.</p>'
     + '<p style="margin:14px 0 6px">Already bought, or got a code from Sam? Enter the email you paid with, or the code.</p>'
-    + '<div class="row"><input type="text" id="licKey" placeholder="Email or code" autocomplete="email" aria-label="Email or code"><button class="btn" id="licGo">Unlock Pro</button></div>'
+    + '<div class="row"><input type="text" id="licKey" placeholder="Email or gift code" autocomplete="off" aria-label="Email or gift code"><button class="btn" id="licGo">Unlock Pro</button></div>'
     + '<div class="msg" id="licNote" role="status"></div>';
   var bb = $('buyBtn'); if(bb) bb.addEventListener('click', function(){ track('buy-click'); });
   $('licGo').addEventListener('click', unlock);
