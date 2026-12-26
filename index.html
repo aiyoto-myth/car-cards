@@ -38,6 +38,11 @@ html,body{margin:0}
 body{background:var(--desk);color:var(--ink);font:16px/1.45 var(--ui)}
 a{color:var(--rail)}
 button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--rail);outline-offset:2px}
+.top :focus-visible,.pro :focus-visible{outline:3px solid #ffd56b;outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:absolute;left:-9999px;top:8px;z-index:100;background:var(--rail);color:#fff;padding:10px 16px;font-family:var(--head);font-size:16px;letter-spacing:.04em;text-transform:uppercase;text-decoration:none;border:2px solid #ffd56b}
+.skip-link:focus{left:12px}
 h1,h2,h3{font-family:var(--head);font-weight:700;letter-spacing:.01em;line-height:1.1;margin:0}
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
 
@@ -48,7 +53,8 @@ h1,h2,h3{font-family:var(--head);font-weight:700;letter-spacing:.01em;line-heigh
 .logo{display:flex;align-items:center;gap:10px}
 .logo svg{flex:none}
 .top .tag{font-size:15px;color:#fff}
-.top .pro-pill{margin-left:auto;font-family:var(--head);font-size:15px;letter-spacing:.05em;background:#fff;color:var(--rail);padding:9px 14px;text-decoration:none;text-transform:uppercase}
+.top .pro-pill{margin-left:auto;display:inline-flex;align-items:center;min-height:44px;font-family:var(--head);font-size:15px;letter-spacing:.05em;background:#fff;color:var(--rail);padding:9px 14px;text-decoration:none;text-transform:uppercase}
+.top .pro-pill:hover{background:var(--desk)}
 
 /* hero */
 .hero{display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center;padding:28px 0 18px}
@@ -58,17 +64,17 @@ h1,h2,h3{font-family:var(--head);font-weight:700;letter-spacing:.01em;line-heigh
 .rack{position:relative;min-height:330px;overflow:hidden}
 .rack .cc,.rack .wbf{position:absolute;box-shadow:0 6px 16px rgba(40,30,10,.28)}
 
-.btn{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--ink);background:var(--paper);padding:9px 14px;cursor:pointer;font-family:var(--head);font-size:16px;letter-spacing:.04em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:2px solid var(--ink);background:var(--paper);padding:9px 14px;cursor:pointer;font-family:var(--head);font-size:16px;letter-spacing:.04em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
 .btn:hover{background:#fff}
 .btn.go{background:var(--red);border-color:var(--red);color:var(--red-ink)}
 .btn.go:hover{background:#8f2915}
-.btn.small{padding:5px 9px;font-size:14px}
+.btn.small{min-height:38px;padding:6px 11px;font-size:14px}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
-.lnk{background:none;border:0;padding:6px 0;color:var(--rail);text-decoration:underline;cursor:pointer;font:inherit}
+.lnk{background:none;border:0;padding:6px 2px;color:var(--rail);text-decoration:underline;cursor:pointer;font:inherit}
 
 /* steps */
 .steps{display:flex;gap:0;margin:8px 0 0;position:sticky;top:0;z-index:5;background:var(--desk);padding:8px 0;border-bottom:2px solid var(--ink)}
-.steps button{flex:1;border:0;background:none;padding:8px 6px;font-family:var(--head);font-size:17px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;color:var(--ink);border-bottom:5px solid transparent}
+.steps button{flex:1;min-height:44px;border:0;background:none;padding:8px 6px;font-family:var(--head);font-size:17px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;color:var(--ink);border-bottom:5px solid transparent}
 .steps button .n{display:inline-block;background:var(--ink);color:var(--desk);width:22px;height:22px;line-height:22px;text-align:center;margin-right:6px;font-size:14px}
 .steps button[aria-selected="true"]{border-bottom-color:var(--red)}
 .steps button .c{font-family:var(--type);font-size:14px;margin-left:4px}
@@ -86,14 +92,15 @@ section.pane[hidden]{display:none}
 table.ros{width:100%;border-collapse:collapse;font-size:15px}
 table.ros th{font-family:var(--head);font-weight:500;text-transform:uppercase;letter-spacing:.04em;text-align:left;border-bottom:2px solid var(--ink);padding:6px 6px;font-size:14px;white-space:nowrap}
 table.ros td{border-bottom:1px solid #cdbf9c;padding:4px 4px;vertical-align:middle}
-table.ros input[type=text]{width:100%;border:1px solid transparent;background:transparent;padding:5px 6px;min-width:0}
-table.ros input[type=text]:hover{border-color:#cdbf9c}
-table.ros input[type=text]:focus{border-color:var(--ink);background:#fff;outline:none}
+table.ros input[type=text]{width:100%;border:1px solid transparent;background:transparent;padding:6px 6px;min-width:0;min-height:36px}
+table.ros input[type=text]:hover{border-color:var(--line)}
+table.ros input[type=text]:focus{border-color:var(--ink);background:#fff}
+table.ros input[type=text]:focus-visible{outline:2px solid var(--rail);outline-offset:-1px}
 table.ros .mk input{font-family:var(--type);font-weight:700;text-transform:uppercase}
 .ph{width:64px;height:48px;border:1px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;background:#f3ead4;position:relative;font-size:12px;font-weight:600;text-align:center;line-height:1.1}
 .ph img{position:absolute;inset:0}
 .ph img{width:100%;height:100%;object-fit:cover}
-.x{border:0;background:none;cursor:pointer;font-size:22px;line-height:1;min-width:40px;min-height:40px;color:var(--ink)}
+.x{border:0;background:none;cursor:pointer;font-size:22px;line-height:1;min-width:44px;min-height:44px;color:var(--ink)}
 .x:hover{color:var(--red)}
 .empty{padding:22px;text-align:center;border:2px dashed var(--line);background:#f6eedb}
 .note{font-size:14px;margin-top:8px}
@@ -101,9 +108,9 @@ table.ros .mk input{font-family:var(--type);font-weight:700;text-transform:upper
 .okbox{background:#e5f1e2;border-left:5px solid var(--ok);padding:8px 12px;margin:10px 0;font-size:15px}
 textarea{width:100%;min-height:120px;border:2px solid var(--ink);padding:8px;font-family:var(--type);font-size:14px;background:#fff}
 details.paste{margin:12px 0}
-details.paste summary{cursor:pointer;font-family:var(--head);text-transform:uppercase;letter-spacing:.04em;font-size:16px}
+details.paste summary{cursor:pointer;font-family:var(--head);text-transform:uppercase;letter-spacing:.04em;font-size:16px;padding:8px 0}
 label.fld{display:flex;flex-direction:column;gap:3px;font-size:14px;font-weight:600}
-label.fld input,label.fld select{border:2px solid var(--ink);padding:7px 8px;background:#fff;font-weight:400;font-size:15px}
+label.fld input,label.fld select{border:2px solid var(--ink);padding:7px 8px;background:#fff;font-weight:400;font-size:15px;min-height:44px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .ml{display:none;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 label.mini{display:flex;flex-direction:column;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;gap:1px}
@@ -117,11 +124,11 @@ label.fld select{max-width:100%}
 .wbi h3{font-size:17px;display:flex;align-items:center;gap:8px}
 .wbi .cy{display:grid;grid-template-columns:22px 1fr;gap:4px 6px;margin-top:6px;font-size:14px}
 .wbi .cy .k{font-family:var(--head);background:var(--ink);color:#fff;text-align:center;height:22px;line-height:22px}
-.wbi .cy select,.wbi .cy input{width:100%;border:1px solid #bba;padding:6px 6px;font-size:15px;background:#fff;min-height:36px}
+.wbi .cy select,.wbi .cy input{width:100%;border:1.5px solid var(--line);padding:6px 6px;font-size:15px;background:#fff;min-height:40px}
 .wbi .cy .two{display:grid;grid-template-columns:80px 1fr;gap:4px}
 
 /* print preview */
-.pv-wrap{overflow:hidden;border:2px solid var(--ink);background:#7c7059;padding:14px}
+.pv-wrap{overflow:hidden;border:2px solid var(--ink);background:#5e5442;padding:14px}
 .pv-scale{transform-origin:0 0}
 .pv-wrap .sheet{background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);margin:0 0 14px}
 
@@ -177,18 +184,22 @@ label.fld select{max-width:100%}
 /* pro */
 .pro{background:var(--rail);color:#fff;padding:22px;border:2px solid var(--ink);margin-top:26px}
 .pro h2{font-size:26px;text-transform:uppercase}
+.pro a:not(.btn){color:#ffd56b;text-decoration:underline}
 .pro ul{margin:8px 0 12px;padding-left:20px}
 .pro-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0 14px}
-.pro-box{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.3);padding:12px 14px}
+.pro-box{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.35);padding:12px 14px}
+.pro-box.is-pro{background:rgba(255,255,255,.14);border:2px solid #ffd56b}
 .pro-box h3{font-size:17px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
 .pro .btn{border-color:#fff}
-.pro input{border:2px solid #fff;padding:8px;background:#fff;color:var(--ink);min-width:0;flex:1 1 220px;max-width:340px}
+.pro .btn.go{padding:11px 20px;font-size:17px}
+.pro input{border:2px solid #fff;padding:8px 10px;min-height:44px;background:#fff;color:var(--ink);min-width:0;flex:1 1 220px;max-width:340px}
 .pro .msg{margin-top:8px;font-weight:600}
 .lock{display:inline-block;font-family:var(--head);font-size:12px;letter-spacing:.05em;background:var(--rail);color:#fff;padding:1px 6px;text-transform:uppercase;vertical-align:middle}
-.dup{border:1px solid var(--line);background:#f6eedb;cursor:pointer;font-family:var(--head);font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:4px 7px;min-height:32px;color:var(--ink);margin-left:auto}
+.dup{border:1.5px solid var(--line);background:#f6eedb;cursor:pointer;font-family:var(--head);font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:4px 8px;min-height:36px;color:var(--ink);margin-left:auto}
 .dup:hover{background:#fff;border-color:var(--ink)}
 
-footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
+footer.site{margin-top:26px;font-size:14px}
+footer.site .foot-in{border-top:2px solid var(--ink);padding:18px 0 40px}
 
 .savebar{position:sticky;top:52px;z-index:6;background:#fff1cf;border:2px solid var(--warn);padding:8px 12px;font-size:15px;margin:8px 0}
 .savebar[hidden]{display:none}
@@ -203,20 +214,23 @@ footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
   .pro-cols{grid-template-columns:1fr}
   .ph{width:56px;height:56px}
   .rack{min-height:300px}
-  .steps button{font-size:13px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .btn.small{min-height:44px;padding:8px 12px}
+  .dup{min-height:44px;padding:6px 10px}
+  .wbi .cy select,.wbi .cy input{min-height:44px}
+  .steps button{font-size:13px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:48px}
   .steps button .n{margin:0}
   .toast{top:12px;bottom:auto}
   .steps button .c{display:none}
   table.ros thead{display:none}
-  table.ros tr{display:grid;grid-template-columns:64px 1fr 1fr 36px;gap:2px 6px;border-bottom:2px solid #cdbf9c;padding:6px 0}
+  table.ros tr{display:grid;grid-template-columns:64px 1fr 1fr 44px;gap:2px 6px;border-bottom:2px solid #cdbf9c;padding:6px 0}
   table.ros td{border:0;padding:0}
   table.ros td.phc{grid-row:span 3}
   table.ros td.del{grid-column:4;grid-row:1}
   table.ros td.wide{grid-column:2 / 4}
   #placeTable table.ros tr{position:relative;grid-template-columns:1fr 1fr;gap:4px 6px}
-  #placeTable table.ros td.wide{grid-column:1 / -1;padding-right:44px}
+  #placeTable table.ros td.wide{grid-column:1 / -1;padding-right:48px}
   #placeTable table.ros td.del{position:absolute;right:0;top:6px;grid-column:auto;grid-row:auto}
-  table.ros input[type=text]{border-color:#e0d4b6}
+  table.ros input[type=text]{border-color:var(--line);min-height:44px}
   .ml{display:block;padding:0 2px}
   .sheet-ui .row > label.fld{flex:1 1 100%}
 }
@@ -235,6 +249,7 @@ footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
 <style id="pageSize">@page{size:letter;margin:0}</style>
 </head>
 <body>
+<a class="skip-link" href="#app">Skip to main content</a>
 
 <header class="top">
   <div class="wrap">
@@ -255,20 +270,20 @@ footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
         <button class="btn" id="exBtn">Load an example railroad</button>
       </div>
     </div>
-    <div class="rack" id="rack" aria-label="Sample car card and waybill"></div>
+    <div class="rack" id="rack" aria-hidden="true"></div>
   </div>
 
-  <div class="savebar" id="saveBar" hidden>This browser is out of room, so your last changes are not saved. <button class="lnk" id="saveBarBackup">Save a backup file now</button>, then remove a few photos.</div>
-  <nav class="steps" role="tablist">
-    <button role="tab" data-tab="cars" aria-selected="true"><span class="n">1</span>Cars<span class="c" id="cntCars"></span></button>
-    <button role="tab" data-tab="places" aria-selected="false"><span class="n">2</span>Places<span class="c" id="cntPlaces"></span></button>
-    <button role="tab" data-tab="bills" aria-selected="false"><span class="n">3</span>Waybills<span class="c" id="cntBills"></span></button>
-    <button role="tab" data-tab="print" aria-selected="false"><span class="n">4</span>Print</button>
+  <div class="savebar" id="saveBar" role="alert" hidden>This browser is out of room, so your last changes are not saved. <button class="lnk" id="saveBarBackup">Save a backup file now</button>, then remove a few photos.</div>
+  <nav class="steps" role="tablist" aria-label="Workflow steps">
+    <button role="tab" id="tab-cars" aria-controls="pane-cars" data-tab="cars" aria-selected="true"><span class="n">1</span>Cars<span class="c" id="cntCars"></span></button>
+    <button role="tab" id="tab-places" aria-controls="pane-places" data-tab="places" aria-selected="false"><span class="n">2</span>Places<span class="c" id="cntPlaces"></span></button>
+    <button role="tab" id="tab-bills" aria-controls="pane-bills" data-tab="bills" aria-selected="false"><span class="n">3</span>Waybills<span class="c" id="cntBills"></span></button>
+    <button role="tab" id="tab-print" aria-controls="pane-print" data-tab="print" aria-selected="false"><span class="n">4</span>Print</button>
   </nav>
   <div class="exbar" id="exBar" hidden><span>Showing the example railroad (Mill Creek Branch).</span><button class="btn small" id="exBarClear">Clear example &amp; start mine</button></div>
 
   <!-- 1 CARS -->
-  <section class="pane" id="pane-cars">
+  <section class="pane" id="pane-cars" role="tabpanel" aria-labelledby="tab-cars">
     <h2>Freight cars</h2>
     <p class="lead">One row per car. The type code (XM, RS, TM…) is what waybills match on. "Return empty to" is printed on the card.</p>
     <div class="sheet-ui">
@@ -281,16 +296,16 @@ footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
       <div class="row" style="margin-top:10px">
         <button class="btn" id="addCar">+ Add a car</button>
         <button class="btn small" id="exportCsv">Export roster CSV</button>
-        <span class="note" id="carNote"></span>
+        <span class="note" id="carNote" aria-live="polite"></span>
         <button class="btn small" data-go="places" style="margin-left:auto">Next: Places →</button>
       </div>
       <details class="paste" id="pasteBox">
         <summary>Paste from a spreadsheet</summary>
         <p class="note">Copy the rows from Excel, Google Sheets or a JMRI car export and paste them here. A header row helps (Road, Number, Type, Description, Return to), but plain rows in that order work too.</p>
-        <textarea id="pasteTxt" placeholder="ATSF&#9;12345&#9;XM&#9;40' boxcar, red&#9;Staging&#10;GATX 4410&#9;TM&#9;Tank car, black&#9;Yard"></textarea>
+        <textarea id="pasteTxt" aria-label="Paste spreadsheet rows" placeholder="ATSF&#9;12345&#9;XM&#9;40' boxcar, red&#9;Staging&#10;GATX 4410&#9;TM&#9;Tank car, black&#9;Yard"></textarea>
         <div class="row" style="margin-top:8px">
           <button class="btn go small" id="pasteGo">Add these cars</button>
-          <span class="note" id="pasteMsg"></span>
+          <span class="note" id="pasteMsg" aria-live="polite"></span>
         </div>
       </details>
       <datalist id="typeList">
@@ -304,7 +319,7 @@ footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
   </section>
 
   <!-- 2 PLACES -->
-  <section class="pane" id="pane-places" hidden>
+  <section class="pane" id="pane-places" role="tabpanel" aria-labelledby="tab-places" hidden>
     <h2>Industries and places</h2>
     <p class="lead">Optional. Where cars go: the car types each spot takes and what it receives or ships. These feed the waybill maker (Pro) and the place list when you write waybills by hand.</p>
     <div class="sheet-ui">
@@ -320,20 +335,20 @@ footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
   </section>
 
   <!-- 3 WAYBILLS -->
-  <section class="pane" id="pane-bills" hidden>
+  <section class="pane" id="pane-bills" role="tabpanel" aria-labelledby="tab-bills" hidden>
     <h2>4-cycle waybills</h2>
     <p class="lead">Each waybill has four moves, one per session. They match car types, not single cars: any XM waybill can ride in any XM car card.</p>
     <div class="row" style="margin-bottom:12px">
       <button class="btn" id="dealBtn">Make waybills for my cars</button>
       <button class="btn" id="addBill">+ Blank waybill</button>
-      <span class="note" id="dealNote"></span>
+      <span class="note" id="dealNote" aria-live="polite"></span>
       <button class="btn small" data-go="print" style="margin-left:auto">Next: Print →</button>
     </div>
     <div id="billList"></div>
   </section>
 
   <!-- 4 PRINT -->
-  <section class="pane" id="pane-print" hidden>
+  <section class="pane" id="pane-print" role="tabpanel" aria-labelledby="tab-print" hidden>
     <h2>Print</h2>
     <div class="sheet-ui">
       <div class="row">
@@ -358,7 +373,7 @@ footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
       <div class="row" style="margin-top:10px">
         <button class="btn go" id="printCards">Print car cards</button>
         <button class="btn go" id="printBills">Print waybills</button>
-        <span class="note" id="printNote"></span>
+        <span class="note" id="printNote" aria-live="polite"></span>
       </div>
       <p class="note">In the print window set <b>Scale: 100%</b> (or "Actual size"). The bar at the bottom of each sheet should measure exactly 1 inch. Card stock (65–110 lb) folds and lasts best.</p>
     </div>
@@ -366,25 +381,27 @@ footer.site{border-top:2px solid var(--ink);padding:18px 0 40px;font-size:14px}
     <div class="row" style="margin-bottom:8px">
       <button class="btn small" id="pvCards" aria-pressed="true">Cards</button>
       <button class="btn small" id="pvBills" aria-pressed="false">Waybills</button>
-      <span class="note" id="pvInfo"></span>
+      <span class="note" id="pvInfo" aria-live="polite"></span>
     </div>
     <div class="pv-wrap" id="pvWrap"><div class="pv-scale" id="pvScale"></div></div>
   </section>
 
-  <section class="pro" id="proSec">
+  <section class="pro" id="proSec" aria-labelledby="proTitle">
     <h2 id="proTitle">Car Card Press Pro</h2>
     <div id="proBody"></div>
   </section>
 
-  <footer class="site">
-    <p>Your roster stays in this browser on this device. Nothing is uploaded. Use <button class="lnk" id="backupBtn">Save a backup file</button> to move it to another computer, and <button class="lnk" id="restoreBtn">Load a backup</button> to bring it back.
-      <input type="file" id="restoreFile" accept=".json,application/json" hidden></p>
-    <p>Car Card Press is made by Sam · <a href="https://samsbench.com/">All tools at samsbench.com</a>.</p>
-  <p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </main>
 
+<footer class="site"><div class="wrap"><div class="foot-in">
+  <p>Your roster stays in this browser on this device. Nothing is uploaded. Use <button class="lnk" id="backupBtn">Save a backup file</button> to move it to another computer, and <button class="lnk" id="restoreBtn">Load a backup</button> to bring it back.
+    <input type="file" id="restoreFile" accept=".json,application/json" hidden></p>
+  <p>Car Card Press is made by Sam · <a href="https://samsbench.com/">All tools at samsbench.com</a>.</p>
+  <p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p>
+</div></div></footer>
+
 <input type="file" id="photoFile" accept="image/*" hidden>
-<div class="toast" id="toast" hidden></div>
 <div id="printArea"></div>
 
 <script>
@@ -672,7 +689,7 @@ function renderCars(){
         + '<td class="wide"><span class="ml">Return empty to</span><input type="text" id="' + esc(c.id) + '-home" data-f="home" value="' + esc(c.home) + '" placeholder="default: ' + esc(S.staging || 'Staging') + '" aria-label="Return empty to" maxlength="30"></td>'
         + '<td class="del"><button class="x" data-delcar="' + i + '" aria-label="Remove this car">×</button></td></tr>';
     }).join('');
-    el.innerHTML = '<table class="ros"><thead><tr><th>Photo</th><th>Road</th><th>Number</th><th>Type</th><th>Description</th><th>Return empty to</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+    el.innerHTML = '<table class="ros"><thead><tr><th scope="col">Photo</th><th scope="col">Road</th><th scope="col">Number</th><th scope="col">Type</th><th scope="col">Description</th><th scope="col">Return empty to</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead><tbody>' + rows + '</tbody></table>';
   }
   updateCarNote();
   counts();
@@ -682,7 +699,7 @@ function renderPlaces(){
   if(!S.places.length){
     el.innerHTML = '<div class="empty">No places yet. Add the industries on your layout, or skip this and write waybills by hand.</div>';
   } else {
-    el.innerHTML = '<table class="ros"><thead><tr><th>Place</th><th>Town</th><th>Takes car types</th><th>Receives</th><th>Ships</th><th></th></tr></thead><tbody>'
+    el.innerHTML = '<table class="ros"><thead><tr><th scope="col">Place</th><th scope="col">Town</th><th scope="col">Takes car types</th><th scope="col">Receives</th><th scope="col">Ships</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead><tbody>'
       + S.places.map(function(p, i){
         return '<tr data-pi="' + i + '">'
           + '<td class="wide"><span class="ml">Place</span><input type="text" id="' + esc(p.id) + '-name" data-pf="name" value="' + esc(p.name) + '" placeholder="Acme Feed &amp; Seed" aria-label="Place name" maxlength="36"></td>'
@@ -798,7 +815,17 @@ function go(tab){
   if(tab === 'places') renderPlaces();
   var nav = document.querySelector('.steps'); if(nav.getBoundingClientRect().top < 0 || nav.getBoundingClientRect().top > innerHeight * .6) nav.scrollIntoView({behavior:'smooth'});
 }
-document.querySelectorAll('.steps button').forEach(function(b){ b.addEventListener('click', function(){ go(b.dataset.tab); }); });
+document.querySelectorAll('.steps button').forEach(function(b, idx, all){
+  b.addEventListener('click', function(){ go(b.dataset.tab); });
+  b.addEventListener('keydown', function(e){
+    var n = -1;
+    if(e.key === 'ArrowRight') n = (idx + 1) % all.length;
+    else if(e.key === 'ArrowLeft') n = (idx - 1 + all.length) % all.length;
+    else if(e.key === 'Home') n = 0;
+    else if(e.key === 'End') n = all.length - 1;
+    if(n >= 0){ e.preventDefault(); all[n].focus(); go(all[n].dataset.tab); }
+  });
+});
 document.querySelectorAll('[data-go]').forEach(function(b){ b.addEventListener('click', function(){ go(b.dataset.go); if(b.dataset.go === 'cars' && !S.cars.length){ addCar(); } }); });
 
 /* ---------- editing ---------- */
@@ -1128,7 +1155,7 @@ function renderPro(){
     + '<li>Print up to ' + FREE_CARS + ' car cards (Letter or A4, fold-up or flat)</li>'
     + '<li>Unlimited manual 4-cycle waybills</li>'
     + '<li>Spreadsheet / JMRI paste, CSV export &amp; JSON backup</li></ul></div>'
-    + '<div class="pro-box"><h3>Pro (' + esc(PRICE) + '/month · first month free)</h3><ul>'
+    + '<div class="pro-box is-pro"><h3>Pro (' + esc(PRICE) + '/month · first month free)</h3><ul>'
     + '<li>Print cards for your whole roster (no ' + FREE_CARS + '-car cap)</li>'
     + '<li>A photo of each car on its card, straight from your phone</li>'
     + '<li>1-click waybill maker from your industries and car types</li>'
@@ -1137,7 +1164,7 @@ function renderPro(){
     + '<p style="margin:10px 0 0">First month free, then ' + esc(PRICE) + ' a month. Cancel any time on Whop; cancel in the first month and you pay nothing. Pro stays on in this browser; use your email to turn it on in another.</p>'
     + '<p style="margin:14px 0 6px">Already bought, or got a code from Sam? Enter the email you paid with, or the code.</p>'
     + '<div class="row"><input type="text" id="licKey" placeholder="Email or gift code" autocomplete="off" aria-label="Email or gift code"><button class="btn" id="licGo">Unlock Pro</button></div>'
-    + '<div class="msg" id="licNote" role="status"></div>';
+    + '<div class="msg" id="licNote" role="status" aria-live="polite"></div>';
   var bb = $('buyBtn'); if(bb) bb.addEventListener('click', function(){ track('buy-click'); });
   $('licGo').addEventListener('click', unlock);
   $('licKey').addEventListener('keydown', function(e){ if(e.key === 'Enter') unlock(); });
