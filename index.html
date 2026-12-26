@@ -49,8 +49,7 @@ h1,h2,h3{font-family:var(--head);font-weight:700;letter-spacing:.01em;line-heigh
 /* top */
 .top{background:var(--rail);color:#fff;border-bottom:6px solid var(--red)}
 .top .wrap{display:flex;align-items:center;gap:14px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
-.logo{font-family:var(--head);font-size:22px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
-.logo{display:flex;align-items:center;gap:10px}
+.logo{font-family:var(--head);font-size:22px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;display:flex;align-items:center;gap:10px}
 .logo svg{flex:none}
 .top .tag{font-size:15px;color:#fff}
 .top .pro-pill{margin-left:auto;display:inline-flex;align-items:center;min-height:44px;font-family:var(--head);font-size:15px;letter-spacing:.05em;background:#fff;color:var(--rail);padding:9px 14px;text-decoration:none;text-transform:uppercase}
@@ -98,8 +97,7 @@ table.ros input[type=text]:focus{border-color:var(--ink);background:#fff}
 table.ros input[type=text]:focus-visible{outline:2px solid var(--rail);outline-offset:-1px}
 table.ros .mk input{font-family:var(--type);font-weight:700;text-transform:uppercase}
 .ph{width:64px;height:48px;border:1px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;background:#f3ead4;position:relative;font-size:12px;font-weight:600;text-align:center;line-height:1.1}
-.ph img{position:absolute;inset:0}
-.ph img{width:100%;height:100%;object-fit:cover}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .x{border:0;background:none;cursor:pointer;font-size:22px;line-height:1;min-width:44px;min-height:44px;color:var(--ink)}
 .x:hover{color:var(--red)}
 .empty{padding:22px;text-align:center;border:2px dashed var(--line);background:#f6eedb}
@@ -110,12 +108,11 @@ textarea{width:100%;min-height:120px;border:2px solid var(--ink);padding:8px;fon
 details.paste{margin:12px 0}
 details.paste summary{cursor:pointer;font-family:var(--head);text-transform:uppercase;letter-spacing:.04em;font-size:16px;padding:8px 0}
 label.fld{display:flex;flex-direction:column;gap:3px;font-size:14px;font-weight:600}
-label.fld input,label.fld select{border:2px solid var(--ink);padding:7px 8px;background:#fff;font-weight:400;font-size:15px;min-height:44px}
+label.fld input,label.fld select{border:2px solid var(--ink);padding:7px 8px;background:#fff;font-weight:400;font-size:15px;min-height:44px;max-width:100%}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .ml{display:none;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 label.mini{display:flex;flex-direction:column;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;gap:1px}
 .wbi .need{color:var(--red);font-size:13px;font-weight:700;margin-top:2px}
-label.fld select{max-width:100%}
 .chip{font-family:var(--type);font-size:13px;border:1px solid var(--ink);padding:1px 6px;background:#fff}
 
 /* waybill list */
@@ -434,11 +431,23 @@ var SRC = (function(){ try{
   return (o && o.v && Date.now() - o.t < 60 * 864e5) ? cleanVia(o.v) : '';
 }catch(e){ return ''; } })();
 var FUNNEL_EV = {'print-menu':1,'backup':1,'bought-return':1,'example':1,'tool-start':1,'paste-import':1,'photo-add':1,'deal':1,'print-cards':1,'print-bills':1,'print-own':1,'own-5':1,'own-13':1,'pro-seen':1,'pro-gate':1,'buy-click':1,'pro-unlocked':1,'gift-unlock':1,'limit-hit':1};
+var T_Q = [], T_BUSY = false, T_WAITS = 0;
+function tDrain(){
+  if(T_BUSY || !T_Q.length) return;
+  if(window.goatcounter && window.goatcounter.count){
+    var n = T_Q.shift();
+    try{ window.goatcounter.count({path: n, title: n, event: true}); }catch(e){}
+    if(T_Q.length){ T_BUSY = true; setTimeout(function(){ T_BUSY = false; tDrain(); }, 100); }
+    return;
+  }
+  if(++T_WAITS > 40){ T_Q.length = 0; return; }
+  T_BUSY = true; setTimeout(function(){ T_BUSY = false; tDrain(); }, 500);
+}
 function track(name, tries){
   try{
-    if(!tries && SRC && FUNNEL_EV[name]) track(name + '.' + SRC);
+    if(!tries && SRC && FUNNEL_EV[name]) track(name + '.' + SRC, 1);
     if(window.goatcounter && window.goatcounter.count) window.goatcounter.count({path: name, title: name, event: true});
-    else if((tries||0) < 20) setTimeout(function(){ track(name, (tries||0) + 1); }, 500);
+    else if(T_WAITS <= 40 && T_Q.length < 100){ T_Q.push(name); tDrain(); }
   }catch(e){}
 }
 /* once per device: the first time something happens on this browser */
@@ -507,7 +516,7 @@ function clean(){
 function str(v){ return v == null ? '' : String(v); }
 
 var PRO = {key:'', kind:''};
-function loadPro(){ try{ var t = localStorage.getItem('ccp.pro'); if(t) PRO = Object.assign(PRO, JSON.parse(t)); }catch(e){} }
+function loadPro(){ PRO = {key:'', kind:''}; try{ var t = localStorage.getItem('ccp.pro'); if(t){ var o = JSON.parse(t); if(o && typeof o === 'object') PRO = Object.assign(PRO, o); } }catch(e){} }
 function savePro(){ try{ localStorage.setItem('ccp.pro', JSON.stringify(PRO)); }catch(e){} }
 function isPro(){ return !!PRO.key; }
 /* 12-17: Pro is monthly now, so an email unlock asks /api/verify again once a week; a cancelled or lapsed plan stops being Pro
@@ -776,7 +785,8 @@ function fitPreview(){
   sc.style.transform = 'scale(' + k + ')';
   $('pvWrap').style.height = (sh.offsetHeight * k + 28) + 'px';
 }
-window.addEventListener('resize', function(){ fitPreview(); rack(); });
+var resizeT = 0;
+window.addEventListener('resize', function(){ clearTimeout(resizeT); resizeT = setTimeout(function(){ fitPreview(); rack(); }, 100); });
 
 /* hero rack: a real card and waybill from the example (or the user's first car) */
 function rack(){
@@ -784,11 +794,13 @@ function rack(){
   var c = S.cars.filter(function(x){ return x.mark || x.num; })[0] || EXAMPLE.cars[2];
   var t = code(c.type), b = S.bills.filter(function(x){ return code(x.type) === t; })[0] || (t === 'TM' || !S.cars.length ? EXAMPLE_BILL : null);
   if(!b){ b = blankBill(t); b.cy[0] = {kind:'empty', to:'', from:'', lading:''}; }
-  var keepRR = S.rr; if(!S.cars.length) S.rr = EXAMPLE.rr;
-  var d = SIZES.m, dd = {cw:d.cw, ph:2 * d.wh + 0.25, fh:d.wh, ww:d.cw - 0.25, wh:d.wh};
-  var html = '<div class="cc-folded" style="position:absolute;left:.1in;top:.3in;transform:rotate(-4deg)">' + foldedCard(c, b, dd) + '</div>'
-    + '<div style="position:absolute;left:2.75in;top:.2in;transform:rotate(3deg);box-shadow:0 6px 16px rgba(40,30,10,.28)">' + billHTML(b, dd) + '</div>';
-  S.rr = keepRR;
+  var keepRR = S.rr, html = '';
+  try{
+    if(!S.cars.length) S.rr = EXAMPLE.rr;
+    var d = SIZES.m, dd = {cw:d.cw, ph:2 * d.wh + 0.25, fh:d.wh, ww:d.cw - 0.25, wh:d.wh};
+    html = '<div class="cc-folded" style="position:absolute;left:.1in;top:.3in;transform:rotate(-4deg)">' + foldedCard(c, b, dd) + '</div>'
+      + '<div style="position:absolute;left:2.75in;top:.2in;transform:rotate(3deg);box-shadow:0 6px 16px rgba(40,30,10,.28)">' + billHTML(b, dd) + '</div>';
+  } finally { S.rr = keepRR; }
   el.innerHTML = '<div id="rackIn" style="position:relative;width:5.2in;height:5.7in;transform-origin:0 0">' + html + '</div>';
   var k = Math.min(1, el.clientWidth / (5.2 * 96));
   $('rackIn').style.transform = 'scale(' + k + ')';
@@ -858,7 +870,7 @@ $('carTable').addEventListener('input', function(e){
   save(); counts(); touched(); updateCarNote(); rack();
 });
 $('carTable').addEventListener('click', function(e){
-  var d = e.target.closest('[data-delcar]'); if(d){ S.cars.splice(+d.dataset.delcar, 1); save(); renderCars(); return; }
+  var d = e.target.closest('[data-delcar]'); if(d){ S.cars.splice(+d.dataset.delcar, 1); save(); renderCars(); rack(); return; }
   var p = e.target.closest('[data-photo]'); if(p){ pickPhoto(+p.dataset.photo); return; }
   if(e.target.closest('[data-ex]')) loadExample();
 });
@@ -875,14 +887,16 @@ $('photoFile').addEventListener('change', function(){
   var f = this.files && this.files[0]; if(!f || !photoFor) return;
   var img = new Image(), url = URL.createObjectURL(f);
   img.onload = function(){
-    var k = Math.min(1, 420 / Math.max(img.width, img.height));
-    var cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
-    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-    URL.revokeObjectURL(url);
-    var c = S.cars.filter(function(x){ return x.id === photoFor; })[0]; if(!c) return;
-    c.photo = cv.toDataURL('image/jpeg', 0.7); save(); renderCars(); rack(); track('photo-add');
+    img.onload = img.onerror = null;
+    try{
+      var k = Math.min(1, 420 / Math.max(img.width, img.height));
+      var cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      var c = S.cars.filter(function(x){ return x.id === photoFor; })[0]; if(!c) return;
+      c.photo = cv.toDataURL('image/jpeg', 0.7); save(); renderCars(); rack(); track('photo-add');
+    } finally { URL.revokeObjectURL(url); }
   };
-  img.onerror = function(){ toast('That file could not be read as a picture.'); };
+  img.onerror = function(){ img.onload = img.onerror = null; URL.revokeObjectURL(url); toast('That file could not be read as a picture.'); };
   img.src = url;
 });
 
@@ -1166,10 +1180,12 @@ function renderPro(){
     + '<p style="margin:14px 0 6px">Already bought, or got a code from Sam? Enter the email you paid with, or the code.</p>'
     + '<div class="row"><input type="text" id="licKey" placeholder="Email or gift code" autocomplete="off" aria-label="Email or gift code"><button class="btn" id="licGo">Unlock Pro</button></div>'
     + '<div class="msg" id="licNote" role="status" aria-live="polite"></div>';
-  var bb = $('buyBtn'); if(bb) bb.addEventListener('click', function(){ track('buy-click'); });
-  $('licGo').addEventListener('click', unlock);
-  $('licKey').addEventListener('keydown', function(e){ if(e.key === 'Enter') unlock(); });
 }
+$('proBody').addEventListener('click', function(e){
+  if(e.target.closest('#buyBtn')) track('buy-click');
+  else if(e.target.closest('#licGo')) unlock();
+});
+$('proBody').addEventListener('keydown', function(e){ if(e.target && e.target.id === 'licKey' && e.key === 'Enter') unlock(); });
 var unlocking = false;
 function unlock(){
   var v = ($('licKey').value || '').trim(), note = $('licNote');
@@ -1212,7 +1228,7 @@ function drawSaved(){ $('rrName').value = S.rr; renderCars(); renderPlaces(); re
 function redraw(){
   LATE = LEFT = false;
   var a = document.activeElement, q = '', s = null, b = null;
-  if(a && a !== document.body){ q = Array.prototype.map.call(a.attributes, function(x){ return x.name.indexOf('data-') === 0 ? '[' + x.name + '="' + x.value + '"]' : ''; }).join(''); try{ s = [a.selectionStart, a.selectionEnd]; }catch(e){} }
+  if(a && a !== document.body){ q = Array.prototype.map.call(a.attributes, function(x){ return x.name.indexOf('data-') === 0 ? '[' + x.name + '="' + String(x.value).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"]' : ''; }).join(''); try{ s = [a.selectionStart, a.selectionEnd]; }catch(e){} }
   drawSaved();
   if(!a || a === document.body || document.activeElement === a) return;
   try{ b = a.id ? document.getElementById(a.id) : q ? document.querySelector(q) : null;
@@ -1229,14 +1245,15 @@ document.addEventListener('focusout', function(){ if(LATE){ LEFT = true; setTime
 document.addEventListener('pointerdown', function(e){ PTR = true; EAT = false; if(LATE && !isField(e.target)){ redraw(); EAT = !document.documentElement.contains(e.target); } }, true);   // a button drawn before the change must not act on the new data
 ['pointerup', 'pointercancel'].forEach(function(n){ document.addEventListener(n, function(){ PTR = false; if(LATE && LEFT) setTimeout(function(){ if(LATE) redraw(); }, 0); }, true); });
 window.addEventListener('click', function(e){ if(EAT){ EAT = false; e.stopPropagation(); e.preventDefault(); } }, true);
-function takePro(){ loadPro(); if(isPro()) renderPro(); drawWhenFree(); }
+function takePro(){ loadPro(); if(document.activeElement !== $('licKey') || isPro()) renderPro(); drawWhenFree(); }
 /* pro-seen: the Pro box stayed on screen 2 s after the visitor scrolled or clicked something (not just a tall screen at load) */
 var proSeen = false, acted = false, proTimer = 0;
 ['scroll','click','keydown'].forEach(function(ev){ addEventListener(ev, function(){ acted = true; }, {passive:true, once:true}); });
-if('IntersectionObserver' in window){ new IntersectionObserver(function(es){ es.forEach(function(e){
+if('IntersectionObserver' in window && $('proSec')){ var proObs = new IntersectionObserver(function(es){ es.forEach(function(e){
   clearTimeout(proTimer);
-  if(e.isIntersecting && !proSeen) proTimer = setTimeout(function(){ if(acted && !proSeen){ proSeen = true; track('pro-seen'); } }, 2000);
-}); }, {threshold:.5}).observe($('proSec')); }
+  if(proSeen || isPro()){ proObs.disconnect(); return; }
+  if(e.isIntersecting) proTimer = setTimeout(function(){ if(acted && !proSeen){ proSeen = true; track('pro-seen'); proObs.disconnect(); } }, 2000);
+}); }, {threshold:.5}); proObs.observe($('proSec')); }
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ rack(); });
 
 if(GC_CODE){ var gs = document.createElement('script'); gs.async = true; gs.src = '//gc.zgo.at/count.js'; gs.setAttribute('data-goatcounter', 'https://' + GC_CODE + '.goatcounter.com/count'); document.head.appendChild(gs); }
